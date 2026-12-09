@@ -1,12 +1,14 @@
 # RevOps agents
 
+[![tests](https://github.com/sauvira0/revops-agents/actions/workflows/tests.yml/badge.svg)](https://github.com/sauvira0/revops-agents/actions/workflows/tests.yml)
+
 Small agents I build to learn where AI helps a revenue team and where plain rules do the job better.
 
 Each one sits in its own folder, runs on invented data, and costs nothing to run.
 
 | Agent | What it does |
 | --- | --- |
-| [salescomp-agent](salescomp-agent/) | Stress-tests a sales comp plan before rollout: five tests, each scored 1 to 5, and what to fix first. |
+| [salescomp-agent](salescomp-agent/) | Stress-tests a sales comp plan before rollout: five tests, each scored 1 to 5, and what to fix first. Written up in [The $200K deal that pays 22%](https://talalalmani.com/the-deal-that-pays-22-percent.html). |
 
 How I build them:
 

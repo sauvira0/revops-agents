@@ -4,6 +4,28 @@ Give it a comp plan, last year's deals and the new quotas. It runs five tests, s
 
 The five tests come from a CaptivateIQ webinar on stress-testing a 2027 comp plan before rollout (9 December 2026, presented by Saxton Archer). The tests and the guideline numbers are theirs. The code, the scoring and the sample data are mine, and CaptivateIQ has not reviewed any of it.
 
+## What the report looks like
+
+An excerpt from the run on the sample plan (`python3 agent.py --no-model`):
+
+```text
+Cost test: 1 out of 5
+       One rep, before deal multipliers and SPIFFs: 50% of quota pays $55,000; 100% of quota pays $110,000; 150% of quota pays $184,250.
+       Priced with everyone at 100%: $2,200,000. Last year's deals through this plan: $3,149,260 (143% of that).
+  FAIL Most stacked deal: D148 ($94,700) pays 25.7% across all roles (New ARR x1.25, Services attach, New customer SPIFF). The speaker's ceiling is 20%.
+  FAIL No large-deal provision. Deals last year at 5x the average ($122,515) or more: 1. Write the rule before one arrives.
+  A person still has to: Take the most stacked deal to finance and agree it is what you meant to pay.
+
+Quota test: 2 out of 5
+  ok   90% of reps reach threshold (50% of quota). The guide is about 90%.
+  FAIL 45% of reps reach quota. The guide is 60% to 70%.
+  WARN Quotas add up to +7% against the company number. The guide is to keep it under 5% to 10%.
+
+Fix first: Cost (1 out of 5).
+```
+
+All figures are from the invented sample.
+
 ## Run it
 
 ```bash
