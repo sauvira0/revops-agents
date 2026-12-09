@@ -76,7 +76,7 @@ def deals(rng: random.Random, rep_names: list[str]) -> list[dict]:
 
     for year_q, (start, end) in {1: (date(2026, 1, 1), date(2026, 3, 31)), 2: (date(2026, 4, 1), date(2026, 6, 30)),
                                  3: (date(2026, 7, 1), date(2026, 9, 30)), 4: (date(2026, 10, 1), AS_OF)}.items():
-        won, lost = (5, 6) if year_q == 4 else (rng.randint(11, 14), rng.randint(13, 17))
+        won, lost = (5, 6) if year_q == 4 else (rng.randint(15, 18), rng.randint(14, 18))
         for k in range(won + lost):
             n += 1
             closed = start + timedelta(days=rng.randint(0, (end - start).days))
