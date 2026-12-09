@@ -50,5 +50,6 @@ Export the columns listed in [`company/README.md`](company/README.md) into a fol
 - Every threshold says where it came from.
 - Each agent says what a person still has to do.
 - No real company's data is in this repository.
+- The salescomp-agent and dealdesk-agent READMEs answer five questions: why I built it, which model it uses, what it got wrong, what I changed after testing, and whether I would use the same model again. The same answers are on [my site](https://talalalmani.com/five-questions.html).
 
 Talal Almani · [talalalmani.com](https://talalalmani.com)
