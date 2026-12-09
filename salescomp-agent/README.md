@@ -68,6 +68,18 @@ Set `OPENROUTER_API_KEY` to turn it on. Without a key, or with `--no-model`, the
 
 The agent cannot ask a rep to explain the plan back, and that is the first test. Each section of the report ends with the step that stays with a person.
 
+## Five questions about this agent
+
+**Why did you build it?** I went to a CaptivateIQ webinar on stress-testing a comp plan before rollout and wanted to see how much of its checklist could run as code. I have designed comp plans and run commission payouts, so this is work I know from the inside.
+
+**Which model does it use?** For almost nothing. The five tests are rules: arithmetic on the plan, last year's deals and the new quotas. One step uses a model. For each component and SPIFF it asks how a rep could earn the pay without doing the behavior. That step uses a free model on OpenRouter, Muse Ember 1.1, pinned by name.
+
+**What did it get wrong?** At first I used OpenRouter's free router, which picks a different model on each run, so the answers changed from run to run. The model's gaming ideas are uneven: some are concrete, such as re-flagging an existing customer as new to collect a new-logo SPIFF, and others are generic. My first sample plan also didn't show its planted faults clearly.
+
+**What did I change after testing?** I pinned one model. The model's ideas print as ideas for a person to check and never change a score. The tests swap in a fake model, so they run free and give the same result every time. I reworked the sample plan and quotas so each test has something to find.
+
+**Would I use the same model again?** For this step, yes. Its output only gives a person ideas, so a free model is enough. If a model's answer ever moved a score, I would test it against a stronger one first.
+
 ## Tests
 
 ```bash
