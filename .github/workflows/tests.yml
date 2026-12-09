@@ -15,15 +15,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Unit tests
-        working-directory: salescomp-agent
+      - name: Unit tests for the company and every agent
+        run: |
+          for folder in company *-agent; do
+            echo "== $folder"
+            (cd "$folder" && python -m unittest discover tests -v) || exit 1
+          done
+      - name: The sample files are what the script writes
+        run: |
+          (cd company && python make_company.py)
+          git diff --exit-code company
+      - name: Run every agent on its sample
+        run: |
+          for folder in *-agent; do
+            echo "== $folder"
+            if [ "$folder" = "salescomp-agent" ]; then
+              (cd "$folder" && python agent.py --no-model) || exit 1
+            else
+              (cd "$folder" && python agent.py) || exit 1
+            fi
+          done
+      - name: The pack hangs together
         run: python -m unittest discover tests -v
-      - name: Run the agent on the sample plan
-        working-directory: salescomp-agent
-        run: python agent.py --no-model
-      - name: Deal desk unit tests
-        working-directory: dealdesk-agent
-        run: python -m unittest discover tests -v
-      - name: Run the deal desk agent on the sample deal
-        working-directory: dealdesk-agent
-        run: python agent.py

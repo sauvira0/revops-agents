@@ -45,6 +45,8 @@ def report(result, ideas, model_note):
                      "Start with the one that affects revenue most.")
     lines.append("If a low score cannot be fixed before rollout, write the risk down "
                  "so leadership accepts it first.")
+    lines.append("")
+    lines.append("A person still decides: whether the plan rolls out as written.")
     return "\n".join(lines)
 
 
