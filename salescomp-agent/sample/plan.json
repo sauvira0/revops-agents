@@ -1,0 +1,155 @@
+{
+  "name": "2027 Account Executive plan (invented sample)",
+  "target_incentive": 110000,
+  "company_number": 20500000,
+  "threshold": 0.5,
+  "excellence": 1.5,
+  "other_roles_rate": 0.02,
+  "large_deal_provision": "",
+  "components": [
+    {
+      "name": "New ARR",
+      "weight": 0.65,
+      "quota_share": 0.65,
+      "filter": {
+        "type": "new"
+      },
+      "amount_field": "arr",
+      "pays_for": "Closing first-year recurring revenue from a customer we have never billed.",
+      "definition": {
+        "text": "ARR on a closed-won order with type = new.",
+        "fields": [
+          "type",
+          "arr"
+        ]
+      },
+      "eligibility": [
+        "Order is closed-won"
+      ],
+      "accelerators": [
+        {
+          "above": 1.0,
+          "multiplier": 1.5
+        }
+      ],
+      "cap_multiple": 1.75,
+      "deal_multipliers": [
+        {
+          "name": "Multi-year",
+          "field": "term_years",
+          "min": 2,
+          "multiplier": 1.25
+        }
+      ],
+      "data_source": {
+        "system": "CRM orders",
+        "exists_today": true
+      },
+      "crediting": {
+        "who": "Account owner on the close date",
+        "when": "Order closed-won",
+        "split": "100% to the owner"
+      },
+      "reported_in": "Rep statement, New ARR line"
+    },
+    {
+      "name": "Expansion ARR",
+      "weight": 0.25,
+      "quota_share": 0.25,
+      "filter": {
+        "type": "expansion"
+      },
+      "amount_field": "arr",
+      "pays_for": "Growing recurring revenue in an account we already bill.",
+      "definition": {
+        "text": "Added ARR on a closed-won order with type = expansion.",
+        "fields": [
+          "type",
+          "arr"
+        ]
+      },
+      "eligibility": [
+        "Order is closed-won"
+      ],
+      "accelerators": [
+        {
+          "above": 1.0,
+          "multiplier": 1.5
+        }
+      ],
+      "cap_multiple": null,
+      "deal_multipliers": [],
+      "data_source": {
+        "system": "CRM orders",
+        "exists_today": true
+      },
+      "crediting": {
+        "who": "Account owner on the close date",
+        "when": "Order closed-won",
+        "split": "100% to the owner"
+      },
+      "reported_in": "Rep statement, Expansion line"
+    },
+    {
+      "name": "Services attach",
+      "weight": 0.1,
+      "quota": 50000,
+      "filter": {},
+      "amount_field": "services",
+      "pays_for": "Selling a services package with the software and getting the customer live.",
+      "definition": {
+        "text": "Services amount on a closed-won order, once the customer is live.",
+        "fields": [
+          "services",
+          "go_live_date"
+        ]
+      },
+      "eligibility": [
+        "Order is closed-won",
+        "Customer has paid the first invoice",
+        "Kickoff call held within 30 days",
+        "Rep is active on the payout date"
+      ],
+      "accelerators": [],
+      "cap_multiple": null,
+      "deal_multipliers": [],
+      "data_source": {
+        "system": "Go-live date from the services team",
+        "exists_today": false
+      },
+      "crediting": {
+        "who": "Account owner on the close date",
+        "when": "Customer go-live date",
+        "split": "100% to the owner"
+      },
+      "reported_in": "Rep statement, Services line"
+    }
+  ],
+  "spiffs": [
+    {
+      "name": "New customer SPIFF",
+      "pays_for": "Winning a customer we have never sold to.",
+      "definition": {
+        "text": "Order has customer_is_new = yes.",
+        "fields": [
+          "customer_is_new"
+        ]
+      },
+      "filter": {
+        "customer_is_new": "yes"
+      },
+      "amount_field": "arr",
+      "rate": 0.03,
+      "data_source": {
+        "system": "CRM orders",
+        "exists_today": true
+      },
+      "crediting": {
+        "who": "Account owner on the close date",
+        "when": "Order closed-won",
+        "split": "100% to the owner"
+      },
+      "reported_in": "Rep statement, SPIFF line"
+    }
+  ]
+}
