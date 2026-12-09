@@ -1,0 +1,27 @@
+{
+  "note": "An invented deal. Every company, person and number here is made up.",
+  "policy": {"segment_max": 30},
+  "competitors": ["CompetitorX", "CompetitorY"],
+  "request": {
+    "request_id": "EX-301",
+    "account_name": "Northwind Logistics (invented)",
+    "segment": "Enterprise",
+    "requested_discount": 35,
+    "requested_terms": "Three-year usage contract. 3 free months. Unused credits roll over to the next year.",
+    "reason_from_rep": "CompetitorX is competing and budget is approved. They need to sign this quarter."
+  },
+  "usage": {
+    "commit": [150000, 300000, 450000],
+    "use": [90000, 180000, 260000],
+    "capped_share": 0.25
+  },
+  "transcripts": [
+    {"source": "live_deal", "date": "2026-11-18", "turns": [
+      {"speaker": "Buyer", "turn": 1, "text": "We looked at CompetitorX last year, but we're not looking at anyone else now."},
+      {"speaker": "Rep", "turn": 2, "text": "Understood. What does your timeline look like?"},
+      {"speaker": "Buyer", "turn": 3, "text": "We'd like to sign before the end of the quarter."},
+      {"speaker": "Buyer", "turn": 4, "text": "Our finance team wants us to pay at the end of each year."},
+      {"speaker": "Buyer", "turn": 5, "text": "And any unused credits should carry over to the following year."}
+    ]}
+  ]
+}

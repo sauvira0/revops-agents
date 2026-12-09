@@ -21,3 +21,9 @@ jobs:
       - name: Run the agent on the sample plan
         working-directory: salescomp-agent
         run: python agent.py --no-model
+      - name: Deal desk unit tests
+        working-directory: dealdesk-agent
+        run: python -m unittest discover tests -v
+      - name: Run the deal desk agent on the sample deal
+        working-directory: dealdesk-agent
+        run: python agent.py
