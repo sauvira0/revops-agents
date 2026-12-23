@@ -22,10 +22,14 @@ def money(x: float) -> str:
 
 def report(deal: dict) -> str:
     req, out = deal["request"], []
-    r = checks.precheck(req, deal["policy"], deal.get("transcripts", []), deal.get("competitors", []))
+    r = checks.precheck(req, deal["policy"], deal.get("transcripts", []), deal.get("competitors", []),
+                        (deal.get("usage") or {}).get("commit"))
     out.append(f"{req['request_id']}  {req['account_name']}  ({req['segment']})")
     out.append("")
-    out.append(f"What the deal gives away: {r['effective_discount']:g}% effective, against a {req['requested_discount']:g}% headline")
+    out.append(f"What the deal gives away: {r['effective_discount']:g}% effective in the first year, against a {req['requested_discount']:g}% headline")
+    if r["effective_term"] is not None:
+        basis = "weighted by what they buy each year" if deal.get("usage") else "if every year is the same price"
+        out.append(f"                          {r['effective_term']:g}% over the {r['term_years']}-year term, {basis}")
     for p in r["parts"]:
         out.append(f"  - {p['label']}: {p['detail']}")
 

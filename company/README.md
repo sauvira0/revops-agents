@@ -30,6 +30,12 @@ Export the same columns from your CRM into a folder with a `company.json`, and p
 python3 forecast-agent/agent.py path/to/your/folder
 ```
 
-If a column is missing, the agent says which one and stops.
+What it reads:
+
+- Money as `1200`, `1,200` or `$1,200`. A blank counts as 0.
+- Dates as `YYYY-MM-DD`, with or without a time. `03/04/2026` could be March or April, so it stops.
+- Status as open, won or lost, or `Closed Won` and `Closed Lost`.
+
+If a column is missing or a value can't be read, the agent names the file, row and value, and stops. It never counts a bad value as zero.
 
 The thresholds under `policy` are starting points I made up. A real team would set each from its own history: stale days from the usual gap between meetings, the stage limits from how long won deals sat in each stage.

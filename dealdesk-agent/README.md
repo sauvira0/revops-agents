@@ -19,9 +19,10 @@ That runs the invented deal in `sample/deal.json`. It needs Python 3 and nothing
 ```text
 EX-301  Northwind Logistics (invented)  (Enterprise)
 
-What the deal gives away: 51.2% effective, against a 35% headline
+What the deal gives away: 51.2% effective in the first year, against a 35% headline
+                          37.7% over the 3-year term, weighted by what they buy each year
   - Headline discount: 35%
-  - 3 free months: worth 25% of a year by themselves
+  - 3 free months: worth 25% of the first year by themselves
   - Unused credits roll over: a cost to cash flow or future pricing, not counted in the discount
   - Billing in arrears: a cost to cash flow or future pricing, not counted in the discount
 
@@ -43,7 +44,7 @@ The rep's claims against the buyer's words:
 
 Flags:
   ! Raised by the buyer but missing from the request: billing in arrears
-  ! Headline 35% is above the 30% maximum; with everything counted it is 51.2%
+  ! Headline 35% is above the 30% maximum; with free months counted it is 51.2% in the first year
   ! More than one concession is being asked for; judge them together, not one at a time
   ! The buyer appears to contradict the rep: competitorX is competing
   ! Only the rep says so: budget is approved
@@ -57,9 +58,9 @@ Every name and number is invented.
 
 | Check | How |
 | --- | --- |
-| The whole concession | Headline discount plus free months, priced as a share of the first year. Waived fees, free services and ramps are listed for a person to price. |
+| The whole concession | Headline discount plus free months, priced as a share of the first year. On a longer contract it also shows the share over the whole term, because three free months count for much less across three years. Waived fees, free services and ramps are listed for a person to price. |
 | Who has to approve | Nine terms the deal desk cannot grant alone, each sent to Finance or Legal: payment terms, liability, most-favoured pricing, termination for convenience, SLA penalties, data residency, renewal price locks, credit rollover, billing in arrears. |
-| Terms left out of the request | A term the buyer raised on a call but the request leaves out is flagged. A term the buyer later dropped is not routed. |
+| Terms left out of the request | A term the buyer raised on a call but the request leaves out is flagged. A term the buyer clearly gave up is not routed. If the line is unclear it is shown for a person to read: "we will not sign without net 90" is a demand, not a no. |
 | The rep's claims | Competitor, budget, multi-year and deadline claims are marked contradicted, mentioned, or rep only, with the buyer's line. "Mentioned" is not "confirmed": the line is shown so a person can judge it. |
 | Rollover | Year by year, how many unused credits are banked with no limit and with a cap, and what the customer pays the year after the contract. |
 

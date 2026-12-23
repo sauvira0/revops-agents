@@ -50,11 +50,57 @@ class TermsTest(unittest.TestCase):
         self.assertIn("slip_risk", checks.tag_text("We may need to push this to next year."))
 
 
+class DemandOrDroppedTest(unittest.TestCase):
+    """"Not" and "no" turn up in demands as often as in give-ups. When it is unclear, show the line."""
+
+    def labels(self, line, terms=""):
+        d = checks.precheck({**REQ, "requested_terms": terms}, POLICY, call(line))
+        return [t["label"] for t in d["terms"] if not (t["quote"] or {}).get("withdrawn")]
+
+    def test_a_demand_with_a_negative_word_is_still_a_demand(self):
+        for line in ["We will not sign without net 90.", "We won\u2019t sign without net 90.", "Net 60 is not negotiable for us.",
+                     "Net 90, no exceptions.", "We never pay faster than net 90.", "No. We need net 90.",
+                     "We won't drop the net 90 request.", "We don't need much, but we need net 90.",
+                     "We can't sign unless we get net 90.", "Net 90 is not off the table."]:
+            self.assertEqual(self.labels(line), ["Extended payment terms"], line)
+
+    def test_a_term_the_buyer_gives_up_is_left_out(self):
+        for line in ["We don't need net 90 anymore.", "We don\u2019t need net 90.", "We can sign without net 90.", "Forget net 90.",
+                     "We've dropped the net 90 request.", "We no longer need net 90.", "We're not asking for net 90.",
+                     "Net 90 is off the table.", "We have no need for net 90."]:
+            self.assertEqual(self.labels(line), [], line)
+
+
 class DiscountTest(unittest.TestCase):
     def test_free_months_stack_on_the_discount(self):
         # 35% off plus 3 free months is 1 - 0.65 * 9/12 = 51.25% of the first year
         d = checks.precheck({"requested_discount": 35, "requested_terms": "3 free months", "reason_from_rep": ""}, POLICY, [])
         self.assertAlmostEqual(d["effective_discount"], 51.2, places=1)
+
+    def deal(self, terms, commit=None, discount=35):
+        return checks.precheck({"requested_discount": discount, "requested_terms": terms, "reason_from_rep": ""}, POLICY, [], commit=commit)
+
+    def test_a_longer_term_also_shows_the_whole_contract(self):
+        # free months come off year one only: 1 - 0.65 * (9 + 12 + 12) / 36
+        d = self.deal("Three-year contract, 3 free months")
+        self.assertEqual((d["term_years"], d["effective_term"]), (3, 40.4))
+        self.assertAlmostEqual(d["effective_discount"], 51.2, places=1)
+
+    def test_the_whole_contract_is_weighted_by_the_commitment(self):
+        # 1 - 0.65 * (150 * 9/12 + 300 + 450) / 900
+        self.assertEqual(self.deal("Three-year contract, 3 free months", [150000, 300000, 450000])["effective_term"], 37.7)
+
+    def test_a_one_year_deal_has_no_second_figure(self):
+        self.assertIsNone(self.deal("3 free months")["effective_term"])
+
+    def test_more_than_a_year_free_never_passes_100_percent(self):
+        d = self.deal("Two-year contract, 15 free months", discount=20)
+        self.assertEqual((d["effective_discount"], d["effective_term"]), (100, 70))
+
+    def test_the_report_says_which_period_a_figure_covers(self):
+        text = agent.report(json.loads((HERE / "sample" / "deal.json").read_text()))
+        self.assertIn("51.2% effective in the first year", text)
+        self.assertIn("37.7% over the 3-year term", text)
 
     def test_inside_the_maximum_until_free_months_are_counted(self):
         d = checks.precheck({"requested_discount": 25, "requested_terms": "two free months", "reason_from_rep": ""}, POLICY, [])

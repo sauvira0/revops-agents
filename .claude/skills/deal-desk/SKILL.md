@@ -25,7 +25,7 @@ If the command stops with a line about a missing file or column, show the user t
 
 ## Read the report
 
-- `What the deal gives away`: the effective discount against the headline.
+- `What the deal gives away`: the effective discount in the first year against the headline and, on a longer contract, over the whole term. Always say which period a figure covers.
 - `Send now, at the same time`: every approver, so nobody is asked last.
 - `The rep's claims against the buyer's words`: confirmed, contradicted, or said only by the rep.
 - `Flags`: read all of them out. Do not rank them.

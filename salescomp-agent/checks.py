@@ -4,6 +4,7 @@ Every threshold below is named and says where it came from:
 "slide" or "speech" is the CaptivateIQ webinar of 2026-12-09,
 "mine" is a tolerance I had to pick to turn a guideline into a pass or fail.
 """
+import re
 from collections import defaultdict
 
 # Test 1: can a rep explain it in 60 seconds?
@@ -44,8 +45,27 @@ def matches(deal, rule):
     return all(str(deal.get(field)) == str(value) for field, value in rule.items())
 
 
+def to_number(value, where):
+    """1200, "1,200" and "$1,200" all read as 1200. Blank is 0. Anything else stops and says where."""
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return 0.0
+    if not re.fullmatch(r"-?\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?", text) or not re.search(r"\d", text):
+        raise SystemExit(f'{where}: cannot read "{text}" as a number')
+    return float(text.replace("$", "").replace(",", ""))
+
+
 def amount(deal, field):
-    return float(deal.get(field) or 0)
+    return to_number(deal.get(field), f"deal {deal.get('deal_id')}, {field}")
+
+
+def check_reps(reps, quota_field="quota_new"):
+    """Attainment is a share of quota, so a rep without one cannot be tested."""
+    if not reps:
+        raise SystemExit("There are no reps to test the plan on.")
+    for rep in reps:
+        if to_number(rep.get(quota_field), f"rep {rep['rep']}, {quota_field}") <= 0:
+            raise SystemExit(f"rep {rep['rep']}: {quota_field} must be more than zero")
 
 
 def component_quota(component, rep_quota):
@@ -92,10 +112,10 @@ def pay_out(plan, reps, deals, quota_field="quota_new"):
     Returns per-rep pay and attainment, and per-deal pay with the rate it works out to.
     """
     ti = plan["target_incentive"]
-    quotas = {r["rep"]: float(r[quota_field]) for r in reps}
+    quotas = {r["rep"]: to_number(r[quota_field], f"rep {r['rep']}, {quota_field}") for r in reps}
     credit = defaultdict(float)             # (rep, component name) -> credit so far
     rep_pay = defaultdict(float)
-    capped = {}                             # rep -> date the cap first stopped pay
+    capped = defaultdict(dict)              # component name -> {rep: date its cap first stopped pay}
     deal_rows = []
     for deal in sorted(deals, key=lambda d: (d["close_date"], d["deal_id"])):
         rep = deal["rep"]
@@ -115,8 +135,8 @@ def pay_out(plan, reps, deals, quota_field="quota_new"):
             credit[(rep, comp["name"])] = after
             base = target * (curve(comp, after / quota) - curve(comp, before / quota))
             cap = comp.get("cap_multiple")
-            if cap and curve(comp, after / quota) >= cap and rep not in capped:
-                capped[rep] = deal["close_date"]
+            if cap and curve(comp, after / quota) >= cap and rep not in capped[comp["name"]]:
+                capped[comp["name"]][rep] = deal["close_date"]
             mult = deal_multiplier(comp, deal)
             paid += base * mult
             if base:
@@ -139,7 +159,7 @@ def pay_out(plan, reps, deals, quota_field="quota_new"):
         total = sum(amount(d, "arr") for d in deals if d["rep"] == rep)
         attainment[rep] = total / quota if quota else 0.0
     return {"rep_pay": dict(rep_pay), "attainment": attainment,
-            "deals": deal_rows, "capped": capped}
+            "deals": deal_rows, "capped": dict(capped)}
 
 
 def pieces(plan):
@@ -197,8 +217,11 @@ def test_behavior(plan, run):
                                      "Whoever fills in that field decides who gets paid."))
         if kind == "component" and piece.get("cap_multiple"):
             at = cap_binds_at(piece)
-            hit = sorted(run["capped"].items(), key=lambda item: item[1])
-            if hit:
+            hit = sorted(run["capped"].get(name, {}).items(), key=lambda item: item[1])
+            if at is None:
+                out.append(finding(PASS, f"{name}: the cap is {piece['cap_multiple']:g}x target pay, and pay on this "
+                                         "measure does not get there even at 10 times quota. It does nothing."))
+            elif hit:
                 first_rep, first_date = hit[0]
                 out.append(finding(FAIL, f"{name}: the cap stops pay at {at:.0%} of quota. "
                                          f"On last year's deals {len(hit)} reps reach it, the first "
@@ -252,7 +275,7 @@ def test_cost(plan, reps, run):
 
     changes = []
     for rep in reps:
-        old = float(rep.get("paid_last_year") or 0)
+        old = to_number(rep.get("paid_last_year"), f"rep {rep['rep']}, paid_last_year")
         new = run["rep_pay"].get(rep["rep"], 0.0)
         if old:
             changes.append((new / old - 1, rep["rep"]))
@@ -304,7 +327,7 @@ def test_quota(plan, reps, run):
     out.append(finding(status, f"The top 10% earn {multiple:.1f}x target incentive. "
                                f"The guide is {low:.0f}x to {high:.0f}x."))
 
-    assigned = sum(float(r["quota_new"]) for r in reps)
+    assigned = sum(to_number(r["quota_new"], f"rep {r['rep']}, quota_new") for r in reps)
     over = assigned / plan["company_number"] - 1
     low, high = OVER_ASSIGNMENT
     if over < 0:
@@ -354,6 +377,7 @@ HUMAN_STEPS = {
 
 
 def run_all(plan, reps, deals):
+    check_reps(reps)
     run = pay_out(plan, reps, deals)
     tests = [
         ("60-second", test_sixty_seconds(plan)),

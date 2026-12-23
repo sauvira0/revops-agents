@@ -75,16 +75,42 @@ CLAIMS = [
 ]
 
 
-# A buyer line that names a term only to give it up is not a request for it
-WITHDRAWN = r"\b(?:no|not|never|drop\w*|withdr\w+|remov\w+|forget|without|off the table|gave up|give up|don't need|do not need|waive our)\b"
+# A buyer line that names a term only to give it up is not a request for it. A bare "no" or "not" is no
+# proof of that: "we will not sign without net 90" is a demand. When a line is unclear it counts as a
+# request, so a person sees it.
+GIVEN_UP = (r"\b(?:don't|doesn't|do not|does not|no longer) (?:\w+ )?(?:need|want|require)|\bnot asking for|\bno need for"
+            r"|\b(?:drop\w*|withdr\w+|remov\w+|forget|without|off the table|gave up|giv(?:e|en|ing) up|waive our)\b")
+STILL_WANTED = (r"\bunless\b|\bno exceptions?\b|\bnon-negotiable\b|\bnot negotiable\b"
+                r"|(?:\bnot|n't|\bnever|\bcannot) (?:\w+ ){0,3}(?:drop|withdr|remov|forget|giv|without|off the table|waiv)"
+                r"|\b(?:we|i|they) (?:still |really |do |also )*(?:need|require|want|insist)\b(?! to (?:drop|remove|withdraw|forget))")
 
 
 def find(pattern: str, text: str):
-    return re.search(pattern, text or "", re.I)
+    return re.search(pattern, (text or "").replace("\u2019", "'"), re.I)
 
 
-def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list[str] = ()) -> dict:
-    """`transcripts` is the retrieved list; only this deal's own (source == 'live_deal') are read."""
+def given_up(term: str, line: str) -> bool:
+    """True only if every sentence naming the term clearly lets it go."""
+    naming = [s for s in re.split(r"(?<=[.!?;])\s+", line) if find(term, s)]
+    return bool(naming) and all(find(GIVEN_UP, s) and not find(STILL_WANTED, s) for s in naming)
+
+
+CONTRACT_YEARS = r"\b([2-9]|two|three|four|five|six)[- ]years? (?:\w+ ){0,2}(?:contract|deal|term|agreement|commitment|subscription)"
+
+
+def concession(discount: float, free_months: int, years: list[float]) -> float:
+    """Share of the list price given away over these years. Free months come off the front."""
+    paid = 0.0
+    for i, price in enumerate(years):
+        free = min(12, max(0, free_months - 12 * i))
+        paid += price * (1 - discount / 100) * (12 - free) / 12
+    return round(100 * (1 - paid / sum(years)), 1)
+
+
+def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list[str] = (),
+             commit: list[float] | None = None) -> dict:
+    """`transcripts` is the retrieved list; only this deal's own (source == 'live_deal') are read.
+    `commit` is what the customer buys each year, if known; it weights the figure for the whole contract."""
     live = [t for t in transcripts if t["source"] == "live_deal"]
     buyer_lines = [{"text": u["text"], "turn": u["turn"], "date": t["date"]} for t in live for u in t["turns"]
                    if u["speaker"].startswith("Buyer")]
@@ -98,7 +124,7 @@ def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list
     terms = []
     for label, owner, pattern in TERMS:
         in_request, line = bool(find(pattern, declared)), said(pattern)
-        if line and find(WITHDRAWN, line["text"]):
+        if line and given_up(pattern, line["text"]):
             if not in_request:
                 continue
             line = {**line, "withdrawn": True}  # the request still lists a term the buyer has since given up
@@ -108,13 +134,20 @@ def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list
     # 2. The whole concession, not just the headline discount
     stated = req["requested_discount"]
     parts = [{"label": "Headline discount", "detail": f"{stated:g}%"}]
-    effective = stated
+    effective, whole_term = stated, None  # effective is the first year; whole_term is the contract
+    years_said = find(CONTRACT_YEARS, req.get("requested_terms"))
+    if commit and sum(commit) > 0:
+        years = list(commit)
+    else:
+        said_years = years_said.group(1).lower() if years_said else "1"
+        years = [1.0] * (WORD_NUMBERS.get(said_years) or int(said_years))
     months = find(FREE_MONTHS, declared) or next((m for l in buyer_lines if (m := find(FREE_MONTHS, l["text"]))), None)
     if months:
         raw = (months.group(1) or months.group(2)).lower()
         n = WORD_NUMBERS.get(raw) or int(raw)
-        effective = round(100 * (1 - (1 - stated / 100) * (12 - n) / 12), 1)  # n months free out of a 12-month year
-        parts.append({"label": f"{n} free months", "detail": f"worth {round(100 * n / 12)}% of a year by themselves"})
+        effective = concession(stated, n, years[:1] if years[0] else [1.0])
+        whole_term = concession(stated, n, years) if len(years) > 1 else None
+        parts.append({"label": f"{n} free months", "detail": f"worth {round(100 * n / 12)}% of the first year by themselves"})
     for label, pattern in EXTRAS:
         if find(pattern, declared) or said(pattern):
             parts.append({"label": label, "detail": "not priced here; add its value to the concession"})
@@ -156,9 +189,10 @@ def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list
         flags.append("The request lists a term the buyer appears to have dropped: "
                      + ", ".join(t["label"].lower() for t in terms if (t["quote"] or {}).get("withdrawn")))
     if stated > segment_max:
-        flags.append(f"Headline {stated:g}% is above the {segment_max:g}% maximum; with everything counted it is {effective:g}%")
+        flags.append(f"Headline {stated:g}% is above the {segment_max:g}% maximum; with free months counted it is {effective:g}% in the first year"
+                     if months else f"Headline {stated:g}% is above the {segment_max:g}% maximum")
     elif stated <= segment_max < effective:
-        flags.append(f"Headline {stated:g}% is inside the {segment_max:g}% maximum, but with free months the effective discount is {effective:g}%")
+        flags.append(f"Headline {stated:g}% is inside the {segment_max:g}% maximum, but with free months the first year is {effective:g}% off")
     if stacked:
         flags.append("More than one concession is being asked for; judge them together, not one at a time")
     for c in claims:
@@ -166,5 +200,6 @@ def precheck(req: dict, policy: dict, transcripts: list[dict], competitors: list
             flags.append(f"The buyer appears to contradict the rep: {c['claim'][0].lower() + c['claim'][1:]}")
         elif c["status"] == "rep_only":
             flags.append(f"Only the rep says so: {c['claim'][0].lower() + c['claim'][1:]}")
-    return {"route": route, "flags": flags, "effective_discount": effective, "stacked": stacked,
+    return {"route": route, "flags": flags, "effective_discount": effective, "effective_term": whole_term,
+            "term_years": len(years), "stacked": stacked,
             "parts": parts, "terms": terms, "claims": claims}

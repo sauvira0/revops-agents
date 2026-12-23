@@ -127,6 +127,32 @@ class Behavior(unittest.TestCase):
         self.assertEqual(statuses(found), ["fail"])
         self.assertIn("2026-03-05", found[0]["text"])
 
+    def test_a_cap_out_of_reach_does_not_crash(self):
+        p = plan([component(cap_multiple=1.75)])   # no accelerator, so pay stops at 1x
+        found = checks.test_behavior(p, checks.pay_out(p, REP, [deal("D1", 2_000_000)]))
+        self.assertTrue(any(f["status"] == "pass" and "does not get there" in f["text"] for f in found))
+
+    def test_a_rep_who_hits_one_cap_is_not_counted_on_another(self):
+        p = plan([component(name="Low cap", cap_multiple=1.0),
+                  component(name="High cap", accelerators=[{"above": 1.0, "multiplier": 1.5}], cap_multiple=9)])
+        found = checks.test_behavior(p, checks.pay_out(p, REP, [deal("D1", 1_200_000)]))
+        text = {name: f for f in found for name in ("Low cap", "High cap") if f["text"].startswith(name + ": the cap")}
+        self.assertEqual((text["Low cap"]["status"], text["High cap"]["status"]), ("fail", "pass"))
+
+    def test_no_reps_or_no_quota_stops_with_a_reason(self):
+        with self.assertRaises(SystemExit) as e:
+            checks.run_all(plan([component()]), [], [])
+        self.assertIn("no reps", str(e.exception))
+        with self.assertRaises(SystemExit) as e:
+            checks.run_all(plan([component()]), [{**REP[0], "quota_new": "0"}], [])
+        self.assertIn("A", str(e.exception))
+
+    def test_money_with_a_sign_and_commas(self):
+        self.assertEqual(checks.amount({"arr": "$1,200"}, "arr"), 1200)
+        with self.assertRaises(SystemExit) as e:
+            checks.amount({"deal_id": "D9", "arr": "TBD"}, "arr")
+        self.assertIn("D9", str(e.exception))
+
     def test_capped_rep_earns_nothing_on_the_next_deal(self):
         p = plan([component(cap_multiple=1.0)])
         run = checks.pay_out(p, REP, [deal("D1", 1_000_000, date="2026-01-01"),

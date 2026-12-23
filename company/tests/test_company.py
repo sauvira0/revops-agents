@@ -1,4 +1,5 @@
 """python3 -m unittest discover tests"""
+import csv
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,56 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(set(c), {"company", "deals", "reps", "accounts", "history"})
         self.assertIsInstance(c["deals"][0]["amount"], float)
         self.assertIsInstance(c["reps"][0]["quota"], float)
+
+
+class RealExportTest(unittest.TestCase):
+    """A CRM export is messier than the sample. Read it right, or stop and say which row."""
+
+    def load(self, **changes):
+        row = {c: "" for c in loader.COLUMNS["deals"]}
+        row.update(deal_id="D1", rep="Rep 01", stage="Proposal", amount="1000", status="open", close_date="2026-11-30")
+        row.update(changes)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "deals.csv"
+            with open(p, "w", newline="", encoding="utf-8-sig") as f:  # Excel adds this mark
+                w = csv.DictWriter(f, list(row))
+                w.writeheader()
+                w.writerow(row)
+            return loader.load_csv(p, loader.COLUMNS["deals"])[0]
+
+    def test_money_as_people_write_it(self):
+        for text, value in [("$120,000", 120000), ("1,200.50", 1200.5), (" 500 ", 500), ("US$1,000", 1000), ("($300)", -300), ("", 0)]:
+            self.assertEqual(self.load(amount=text)["amount"], value, text)
+
+    def test_a_number_it_cannot_read_stops_and_names_the_row(self):
+        for text in ("120k", "TBD", "1.200,50", "nan"):
+            with self.assertRaises(SystemExit) as e:
+                self.load(amount=text)
+            self.assertIn("row 2", str(e.exception))
+            self.assertIn(text, str(e.exception))
+
+    def test_a_date_in_another_format_stops(self):
+        for text in ("11/30/2026", "2026-13-01"):
+            with self.assertRaises(SystemExit) as e:
+                self.load(close_date=text)
+            self.assertIn("YYYY-MM-DD", str(e.exception))
+
+    def test_a_date_with_a_time_keeps_the_day(self):
+        self.assertEqual(self.load(close_date="2026-11-30T09:15:00Z")["close_date"], "2026-11-30")
+
+    def test_status_as_a_crm_writes_it(self):
+        for text, value in [("Closed Won", "won"), ("closed-lost", "lost"), ("Open", "open")]:
+            self.assertEqual(self.load(status=text, closed_date="2026-10-05")["status"], value)
+
+    def test_an_unknown_status_stops(self):
+        with self.assertRaises(SystemExit) as e:
+            self.load(status="Nurture")
+        self.assertIn("Nurture", str(e.exception))
+
+    def test_a_won_deal_with_no_closed_date_stops(self):
+        with self.assertRaises(SystemExit) as e:
+            self.load(status="won")
+        self.assertIn("closed_date", str(e.exception))
 
 
 class SampleTest(unittest.TestCase):
